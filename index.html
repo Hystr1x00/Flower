@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -13,12 +12,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html,
-    body {
+    html, body {
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #230d1d 0%, #10060f 55%, #050206 100%);
+      background: radial-gradient(circle at 50% 44%, #260e20 0%, #110710 54%, #050206 100%);
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
@@ -30,6 +28,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding-bottom: 26px;
       overflow: hidden;
     }
 
@@ -44,41 +43,39 @@
 
     .apology {
       position: fixed;
-      bottom: max(14px, env(safe-area-inset-bottom));
+      bottom: max(16px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      width: 90%;
+      width: 88%;
       text-align: center;
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: 12.5px;
+      font-size: 12px;
       letter-spacing: 0.02em;
-      color: rgba(255, 214, 224, 0.78);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      color: rgba(255, 214, 224, 0.72);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
       pointer-events: none;
       z-index: 2;
     }
   </style>
 </head>
-
 <body>
   <main class="stage" id="stage">
     <pre id="bouquet" aria-label="3D Flower Bouquet"></pre>
   </main>
-  <p class="apology" id="apology">maaf ya udah bikin kamu kesel, jangan marah lagi 🤍</p>
+  <p class="apology">maaf ya udah bikin kamu kesel, jangan marah lagi 🤍</p>
 
   <script>
-    // Character grid; each cell is 2x4 Braille subpixels => 128 x 192 resolution
+    // 64x48 Braille grid => 128x192 subpixels
     const COLS = 64;
     const ROWS = 48;
-    const PW = COLS * 2; // 128
-    const PH = ROWS * 4; // 192
+    const PW = COLS * 2;
+    const PH = ROWS * 4;
     const PSIZE = PW * PH;
 
     const zBuf = new Float32Array(PSIZE);
     const lBuf = new Float32Array(PSIZE);
-    const mBuf = new Uint8Array(PSIZE); // material id (0 = empty)
+    const mBuf = new Uint8Array(PSIZE);
 
-    // Material IDs
     const MAT_NONE = 0;
     const MAT_ROSE = 1;
     const MAT_PINK = 2;
@@ -87,9 +84,11 @@
     const MAT_LEAF = 5;
     const MAT_GOLD = 6;
     const MAT_WRAP = 7;
-    const MAT_RIBBON = 8;
+    const MAT_TISSUE = 8;
+    const MAT_RIBBON = 9;
+    const MAT_SPARK = 10;
 
-    // 2x4 ordered Bayer-like threshold for smooth Braille shading
+    // 2x4 ordered Bayer threshold for smooth Braille shading
     const BAYER = [
       0.08, 0.52,
       0.72, 0.28,
@@ -97,7 +96,6 @@
       0.92, 0.40
     ];
 
-    // Braille dot bit mapping for (dx in 0..1, dy in 0..3)
     const DOT_BIT = [
       [0x01, 0x08],
       [0x02, 0x10],
@@ -105,8 +103,10 @@
       [0x40, 0x80]
     ];
 
-    // Light vector (top-front-right)
+    // Normalized key light (top-front-right)
     const LX = 0.40, LY = 0.68, LZ = -0.61;
+    // Half-vector for Blinn-Phong specular (light + view(0,0,-1))
+    const HX = 0.22, HY = 0.37, HZ = -0.90;
 
     let rotY = 0.25;
     let rotX = 0.34;
@@ -119,73 +119,87 @@
 
     const bouquetEl = document.getElementById("bouquet");
 
-    // Fit Braille grid to fill mobile screen edge-to-edge
+    // Balanced mobile sizing with clean breathing room
     function fitToScreen() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      // Monospace char aspect ~0.60 width / 1.0 height
-      const byWidth = (vw * 0.96) / (COLS * 0.60);
-      const byHeight = (vh * 0.89) / (ROWS * 1.0);
-      const fs = Math.max(6, Math.min(byWidth, byHeight));
+      const byWidth = (vw * 0.86) / (COLS * 0.60);
+      const byHeight = (vh * 0.78) / (ROWS * 1.0);
+      const fs = Math.max(5.5, Math.min(byWidth, byHeight));
       bouquetEl.style.fontSize = `${fs.toFixed(2)}px`;
     }
     fitToScreen();
     window.addEventListener("resize", fitToScreen);
 
+    // 3D orbiting sparkles & floating petals
+    const ORBITERS = Array.from({ length: 26 }, (_, i) => ({
+      radius: 0.95 + (i % 5) * 0.14,
+      speed: (0.35 + (i % 4) * 0.12) * (i % 2 === 0 ? 1 : -1),
+      phase: (i / 26) * Math.PI * 2,
+      yBase: -0.6 + (i / 26) * 1.85,
+      ampY: 0.12 + (i % 3) * 0.06,
+      isPetal: i % 3 === 0
+    }));
+
     function colorFor(mat, lum) {
-      // Returns hex color based on material & luminance
       switch (mat) {
         case MAT_ROSE:
-          if (lum < 0.25) return "#7a0c2e";
-          if (lum < 0.45) return "#b81441";
-          if (lum < 0.65) return "#e62958";
-          if (lum < 0.82) return "#ff5c82";
-          return "#ffb3c6";
+          if (lum < 0.24) return "#660722";
+          if (lum < 0.42) return "#a81039";
+          if (lum < 0.62) return "#e02454";
+          if (lum < 0.80) return "#ff5980";
+          return "#ffc2d1";
         case MAT_PINK:
-          if (lum < 0.28) return "#8a1c50";
-          if (lum < 0.50) return "#c93b7b";
-          if (lum < 0.72) return "#ff6ca8";
-          if (lum < 0.88) return "#ffa6ca";
-          return "#ffe0ee";
+          if (lum < 0.26) return "#7a1544";
+          if (lum < 0.48) return "#c23474";
+          if (lum < 0.68) return "#ff66a3";
+          if (lum < 0.85) return "#ffa6ca";
+          return "#ffe5f0";
         case MAT_LILAC:
-          if (lum < 0.28) return "#531b7a";
-          if (lum < 0.50) return "#8438b8";
-          if (lum < 0.72) return "#b56be6";
-          if (lum < 0.88) return "#d8a8ff";
-          return "#f2dbff";
+          if (lum < 0.26) return "#48146b";
+          if (lum < 0.48) return "#7d30b0";
+          if (lum < 0.68) return "#b266e8";
+          if (lum < 0.85) return "#d9abff";
+          return "#f5e3ff";
         case MAT_PEACH:
-          if (lum < 0.28) return "#992d1f";
-          if (lum < 0.52) return "#d94f38";
-          if (lum < 0.74) return "#ff7b61";
-          if (lum < 0.88) return "#ffad99";
-          return "#ffe0d6";
+          if (lum < 0.26) return "#8c2619";
+          if (lum < 0.48) return "#d14732";
+          if (lum < 0.70) return "#ff755c";
+          if (lum < 0.86) return "#ffad99";
+          return "#ffe5dc";
         case MAT_LEAF:
-          if (lum < 0.26) return "#143d29";
-          if (lum < 0.48) return "#226343";
-          if (lum < 0.70) return "#369164";
-          if (lum < 0.86) return "#5ec48e";
-          return "#a3e6c2";
+          if (lum < 0.25) return "#103322";
+          if (lum < 0.46) return "#1e593c";
+          if (lum < 0.68) return "#328a5f";
+          if (lum < 0.85) return "#5ac28c";
+          return "#a8ebca";
         case MAT_GOLD:
-          if (lum < 0.35) return "#b57c09";
+          if (lum < 0.35) return "#ad7505";
           if (lum < 0.68) return "#f7be20";
-          return "#fff099";
+          return "#fff3a6";
         case MAT_WRAP:
-          if (lum < 0.26) return "#4a3242";
-          if (lum < 0.48) return "#7a546d";
-          if (lum < 0.70) return "#b0849f";
-          if (lum < 0.86) return "#dfc0d2";
-          return "#fff0f6";
+          if (lum < 0.25) return "#3d2736";
+          if (lum < 0.46) return "#6b485f";
+          if (lum < 0.68) return "#9e738e";
+          if (lum < 0.85) return "#d1aec2";
+          return "#f7e4ef";
+        case MAT_TISSUE:
+          if (lum < 0.35) return "#b59ba8";
+          if (lum < 0.70) return "#ebd8e2";
+          return "#ffffff";
         case MAT_RIBBON:
-          if (lum < 0.30) return "#8c0836";
-          if (lum < 0.58) return "#d9165a";
-          if (lum < 0.82) return "#ff3b82";
-          return "#ff9ec2";
+          if (lum < 0.28) return "#800530";
+          if (lum < 0.55) return "#cf1253";
+          if (lum < 0.80) return "#ff3880";
+          return "#ffb3cf";
+        case MAT_SPARK:
+          return lum > 0.6 ? "#fff6cc" : "#ffb3c6";
         default:
-          return "#ff5c82";
+          return "#ff5980";
       }
     }
 
-    function plot(x, y, z, nx, ny, nz, mat, rx, ry) {
+    function plot(x, y, z, nx, ny, nz, mat, rx, ry, edgeBoost = 0) {
       const cy = Math.cos(ry), sy = Math.sin(ry);
       const x1 = x * cy + z * sy;
       const z1 = -x * sy + z * cy;
@@ -198,48 +212,48 @@
       const ny2 = ny * cx - nz1 * sx;
       const nz2 = ny * sx + nz1 * cx;
 
-      const camDist = 4.0;
+      const camDist = 4.45;
       const ooz = 1 / (camDist + z2);
 
-      // Calibrated so [-1.05..1.05] x [-1.35..1.25] fills ~90% of 128x192 Braille grid
-      const px = Math.floor(PW * 0.5 + 224 * ooz * x1);
-      const py = Math.floor(PH * 0.5 - 268 * ooz * (y2 + 0.06));
+      const px = Math.floor(PW * 0.5 + 216 * ooz * x1);
+      const py = Math.floor(PH * 0.5 - 258 * ooz * (y2 + 0.05));
 
       if (px < 0 || px >= PW || py < 0 || py >= PH) return;
 
       const idx = px + py * PW;
       if (ooz > zBuf[idx]) {
         zBuf[idx] = ooz;
-        const dot = nx1 * LX + ny2 * LY + nz2 * LZ;
-        const rim = Math.max(0, 1 - Math.abs(nz2)) * 0.16;
-        const lum = Math.max(0.14, Math.min(1.0, Math.abs(dot) * 0.84 + 0.14 + rim));
+        const diffuse = Math.abs(nx1 * LX + ny2 * LY + nz2 * LZ);
+        const spec = Math.pow(Math.abs(nx1 * HX + ny2 * HY + nz2 * HZ), 6) * 0.28;
+        const rim = Math.max(0, 1 - Math.abs(nz2)) * 0.18;
+        const lum = Math.max(0.12, Math.min(1.0, diffuse * 0.72 + spec + rim + edgeBoost + 0.12));
         lBuf[idx] = lum;
         mBuf[idx] = mat;
       }
     }
 
-    // High-density 3D Rose
+    // Sculpted 3D Rose with curled guard petals & rim highlights
     function drawRose(ox, oy, oz, tiltX, tiltZ, size, bloom, mat, rx, ry) {
-      const layers = 54;
+      const layers = 56;
       const pSteps = 22;
       const ctx = Math.cos(tiltX), stx = Math.sin(tiltX);
       const ctz = Math.cos(tiltZ), stz = Math.sin(tiltZ);
 
       for (let i = 0; i <= layers; i++) {
         const t = i / layers;
-        const theta = t * Math.PI * 9.2;
+        const theta = t * Math.PI * 9.5;
         const open = 0.24 + bloom * 0.76;
-        const rBase = (0.05 + t * 0.44) * size * open;
+        const rBase = (0.045 + t * 0.45) * size * open;
 
         for (let j = 0; j <= pSteps; j++) {
           const v = j / pSteps;
-          const wave = 1 + 0.21 * Math.sin(theta * 2.5);
-          const r = rBase * (0.34 + 0.73 * Math.sin(v * Math.PI * 0.65)) * wave;
-          const curl = Math.pow(v, 2.1) * 0.13 * t * size * open;
+          const wave = 1 + 0.22 * Math.sin(theta * 2.5);
+          const r = rBase * (0.33 + 0.74 * Math.sin(v * Math.PI * 0.65)) * wave;
+          const curl = Math.pow(v, 2.2) * 0.14 * t * size * open;
 
           const lx = (r + curl) * Math.cos(theta);
           const lz = (r + curl) * Math.sin(theta);
-          const ly = (v * 0.43 - (1 - t) * 0.09 - curl * 0.52) * size;
+          const ly = (v * 0.44 - (1 - t) * 0.09 - curl * 0.52) * size;
 
           const lnx = Math.cos(theta) * 0.75;
           const lnz = Math.sin(theta) * 0.75;
@@ -255,38 +269,46 @@
           const nx2 = lnx * ctz - ny1 * stz;
           const ny2 = lnx * stz + ny1 * ctz;
 
-          const m = t < 0.11 && v > 0.55 ? MAT_GOLD : mat;
-          plot(ox + x2, oy + y2, oz + z1, nx2, ny2, nz1, m, rx, ry);
+          const m = t < 0.10 && v > 0.58 ? MAT_GOLD : mat;
+          const rimBoost = v > 0.88 ? 0.16 : 0;
+          plot(ox + x2, oy + y2, oz + z1, nx2, ny2, nz1, m, rx, ry, rimBoost);
         }
       }
     }
 
-    // High-density 3D 5-petal Blossom
+    // Layered 3D Dahlia / Blossom (double-row petals)
     function drawBlossom(ox, oy, oz, tiltX, tiltZ, size, bloom, mat, rx, ry) {
       const ctx = Math.cos(tiltX), stx = Math.sin(tiltX);
       const ctz = Math.cos(tiltZ), stz = Math.sin(tiltZ);
       const open = 0.28 + bloom * 0.72;
 
-      for (let p = 0; p < 5; p++) {
-        const baseA = (p / 5) * Math.PI * 2;
-        for (let u = 0; u <= 18; u++) {
-          const uf = u / 18;
-          const width = Math.sin(uf * Math.PI) * 0.25 * size * open;
-          for (let v = -9; v <= 9; v++) {
-            const vf = v / 9;
-            if (Math.abs(vf) < 0.18 && uf > 0.86) continue;
-            const r = (0.04 + uf * 0.48 * size) * open;
-            const ang = baseA + vf * (width / Math.max(0.12, r));
-            const lx = r * Math.cos(ang);
-            const lz = r * Math.sin(ang);
-            const ly = Math.sin(uf * 1.75) * 0.14 * size - Math.pow(vf, 2) * 0.03 * size;
+      for (let row = 0; row < 2; row++) {
+        const petals = row === 0 ? 5 : 5;
+        const rowScale = row === 0 ? 1.0 : 0.68;
+        const rowOffset = row === 0 ? 0 : Math.PI / 5;
+        const rowLift = row === 0 ? 0 : 0.05 * size;
 
-            const y1 = ly * ctx - lz * stx;
-            const z1 = ly * stx + lz * ctx;
-            const x2 = lx * ctz - y1 * stz;
-            const y2 = lx * stz + y1 * ctz;
+        for (let p = 0; p < petals; p++) {
+          const baseA = (p / petals) * Math.PI * 2 + rowOffset;
+          for (let u = 0; u <= 16; u++) {
+            const uf = u / 16;
+            const width = Math.sin(uf * Math.PI) * 0.25 * size * rowScale * open;
+            for (let v = -8; v <= 8; v++) {
+              const vf = v / 8;
+              if (Math.abs(vf) < 0.16 && uf > 0.86) continue;
+              const r = (0.04 + uf * 0.48 * size * rowScale) * open;
+              const ang = baseA + vf * (width / Math.max(0.12, r));
+              const lx = r * Math.cos(ang);
+              const lz = r * Math.sin(ang);
+              const ly = rowLift + Math.sin(uf * 1.75) * 0.14 * size - Math.pow(vf, 2) * 0.03 * size;
 
-            plot(ox + x2, oy + y2, oz + z1, Math.cos(ang) * 0.3, 0.9, Math.sin(ang) * 0.3, mat, rx, ry);
+              const y1 = ly * ctx - lz * stx;
+              const z1 = ly * stx + lz * ctx;
+              const x2 = lx * ctz - y1 * stz;
+              const y2 = lx * stz + y1 * ctz;
+
+              plot(ox + x2, oy + y2, oz + z1, Math.cos(ang) * 0.3, 0.9, Math.sin(ang) * 0.3, mat, rx, ry, uf > 0.85 ? 0.14 : 0);
+            }
           }
         }
       }
@@ -299,24 +321,24 @@
           const r = 0.075 * size * hf;
           const lx = r * Math.cos(a);
           const lz = r * Math.sin(a);
-          const ly = (0.03 + hf * 0.09) * size;
+          const ly = (0.04 + hf * 0.09) * size;
           const y1 = ly * ctx - lz * stx;
           const z1 = ly * stx + lz * ctx;
           const x2 = lx * ctz - y1 * stz;
           const y2 = lx * stz + y1 * ctz;
-          plot(ox + x2, oy + y2, oz + z1, 0, 1, 0, MAT_GOLD, rx, ry);
+          plot(ox + x2, oy + y2, oz + z1, 0, 1, 0, MAT_GOLD, rx, ry, 0.15);
         }
       }
     }
 
-    // Lush 3D Foliage & Eucalyptus
+    // 3D Fern Fronds & Broad Leaves
     function drawFoliage(bloom, rx, ry) {
       const leafClusters = 14;
       for (let c = 0; c < leafClusters; c++) {
-        const ang = (c / leafClusters) * Math.PI * 2 + 0.2;
+        const ang = (c / leafClusters) * Math.PI * 2 + 0.18;
         const ca = Math.cos(ang), sa = Math.sin(ang);
-        const tilt = 0.44 + (c % 3) * 0.14;
-        const lenMax = (0.76 + (c % 2) * 0.18) * (0.45 + bloom * 0.55);
+        const tilt = 0.45 + (c % 3) * 0.14;
+        const lenMax = (0.78 + (c % 2) * 0.18) * (0.45 + bloom * 0.55);
 
         for (let u = 0; u <= 24; u++) {
           const uf = u / 24;
@@ -334,15 +356,16 @@
     }
 
     // Baby's breath golden buds
-    function drawFillerBuds(bloom, rx, ry) {
+    function drawFillerBuds(bloom, elapsed, rx, ry) {
       const buds = [
         [0.44, 0.78, 0.38], [-0.46, 0.76, 0.35], [0.02, 0.90, -0.52],
         [0.64, 0.50, -0.22], [-0.64, 0.52, -0.20], [0.34, 0.56, 0.60],
         [-0.32, 0.58, 0.58], [0.54, 0.66, 0.12], [-0.56, 0.64, 0.10],
-        [0.20, 0.82, 0.46], [-0.22, 0.84, -0.42]
+        [0.20, 0.84, 0.46], [-0.22, 0.86, -0.42]
       ];
       const s = 0.45 + bloom * 0.55;
-      for (const [bx, by, bz] of buds) {
+      buds.forEach(([bx, by, bz], bi) => {
+        const pulse = 0.08 * Math.sin(elapsed * 2.5 + bi);
         for (let r = 0; r <= 3; r++) {
           const rf = (r / 3) * 0.045;
           for (let i = 0; i < 8; i++) {
@@ -352,19 +375,20 @@
               by + (3 - r) * 0.01,
               bz * s + rf * Math.sin(a),
               Math.cos(a), 0.8, Math.sin(a),
-              MAT_GOLD, rx, ry
+              MAT_GOLD, rx, ry, 0.15 + pulse
             );
           }
         }
-      }
+      });
     }
 
-    // Dense 3D Wrapping Paper Cone + Scalloped Collar + Satin Ribbon Bow
-    function drawWrapAndRibbon(rx, ry) {
+    // Two-Tone Wrapping Paper + Inner Pearl Tissue + Animated Satin Ribbon Bow
+    function drawWrapAndRibbon(elapsed, rx, ry) {
+      // Outer sculpted wrap cone
       for (let h = 0; h <= 62; h++) {
         const hf = h / 62;
-        const y = -1.28 + hf * 1.50;
-        const baseRad = 0.13 + Math.pow(hf, 0.92) * 0.86;
+        const y = -1.28 + hf * 1.48;
+        const baseRad = 0.13 + Math.pow(hf, 0.92) * 0.85;
         const steps = 84;
         for (let a = 0; a < steps; a++) {
           const ang = (a / steps) * Math.PI * 2;
@@ -377,6 +401,24 @@
             rad * Math.sin(ang),
             Math.cos(ang), 0.28, Math.sin(ang),
             MAT_WRAP, rx, ry
+          );
+        }
+      }
+
+      // Inner pearl tissue paper collar peeking above the wrap
+      for (let h = 0; h <= 16; h++) {
+        const hf = h / 16;
+        const y = 0.12 + hf * 0.20;
+        const baseRad = 0.84 + hf * 0.10;
+        for (let a = 0; a < 72; a++) {
+          const ang = (a / 72) * Math.PI * 2;
+          const crinkle = Math.sin(ang * 9 + 0.5) * 0.045;
+          plot(
+            (baseRad + crinkle) * Math.cos(ang),
+            y + Math.cos(ang * 5) * 0.04,
+            (baseRad + crinkle) * Math.sin(ang),
+            Math.cos(ang), 0.4, Math.sin(ang),
+            MAT_TISSUE, rx, ry
           );
         }
       }
@@ -401,12 +443,12 @@
             -0.66 + dy * 0.018,
             rad * Math.sin(ang),
             Math.cos(ang), 0, Math.sin(ang),
-            MAT_RIBBON, rx, ry
+            MAT_RIBBON, rx, ry, 0.1
           );
         }
       }
 
-      // 3D Satin Bow
+      // 3D Satin Bow + Gently Flowing Streamer Tails
       for (const side of [-1, 1]) {
         for (let u = 0; u <= 28; u++) {
           const ang = (u / 28) * Math.PI * 2;
@@ -414,17 +456,48 @@
             const lx = side * (0.18 + 0.16 * Math.cos(ang));
             const ly = -0.66 + 0.11 * Math.sin(ang) + w * 0.015;
             const lz = -0.50 - 0.06 * Math.abs(Math.sin(ang));
-            plot(lx, ly, lz, side * 0.3, 0.2, -0.9, MAT_RIBBON, rx, ry);
+            plot(lx, ly, lz, side * 0.3, 0.2, -0.9, MAT_RIBBON, rx, ry, 0.12);
           }
         }
-        for (let t = 0; t <= 26; t++) {
-          const tf = t / 26;
-          const lx = side * (0.06 + tf * 0.20 + Math.sin(tf * 3) * 0.03);
-          const ly = -0.70 - tf * 0.40;
-          const lz = -0.49 + tf * 0.06;
+        for (let t = 0; t <= 28; t++) {
+          const tf = t / 28;
+          const wave = Math.sin(elapsed * 2.2 - tf * 3.5 + side) * 0.035 * tf;
+          const lx = side * (0.06 + tf * 0.21 + Math.sin(tf * 3) * 0.03) + wave;
+          const ly = -0.70 - tf * 0.42;
+          const lz = -0.49 + tf * 0.07 + wave * 0.6;
           for (let w = -1; w <= 1; w++) {
-            plot(lx + w * 0.016, ly, lz, 0, 0.2, -1, MAT_RIBBON, rx, ry);
+            plot(lx + w * 0.016, ly, lz, 0, 0.2, -1, MAT_RIBBON, rx, ry, 0.08);
           }
+        }
+      }
+    }
+
+    // 3D Orbiting Fireflies & Floating Petals in Z-buffer
+    function drawOrbiters(elapsed, rx, ry) {
+      for (const o of ORBITERS) {
+        const ang = o.phase + elapsed * o.speed;
+        const ox = o.radius * Math.cos(ang);
+        const oz = o.radius * Math.sin(ang);
+        const oy = o.yBase + Math.sin(elapsed * 1.6 + o.phase) * o.ampY;
+
+        if (o.isPetal) {
+          // Tiny 3D floating petal
+          for (let u = -1; u <= 1; u++) {
+            for (let v = -1; v <= 1; v++) {
+              plot(
+                ox + u * 0.02,
+                oy + v * 0.015,
+                oz + u * 0.01,
+                0.3, 0.8, -0.4,
+                MAT_PINK, rx, ry, 0.2
+              );
+            }
+          }
+        } else {
+          // Glowing firefly
+          const glow = 0.5 + 0.5 * Math.sin(elapsed * 3.2 + o.phase);
+          plot(ox, oy, oz, 0, 1, 0, MAT_SPARK, rx, ry, glow * 0.4);
+          plot(ox + 0.015, oy, oz, 0, 1, 0, MAT_SPARK, rx, ry, glow * 0.3);
         }
       }
     }
@@ -438,7 +511,7 @@
       mBuf.fill(MAT_NONE);
 
       if (!dragging) {
-        rotY += 0.012 + velY;
+        rotY += 0.011 + velY;
         rotX += velX;
         velY *= 0.92;
         velX *= 0.92;
@@ -447,20 +520,23 @@
 
       const swayX = rotX + Math.sin(elapsed * 1.1) * 0.03;
 
-      drawWrapAndRibbon(swayX, rotY);
+      drawWrapAndRibbon(elapsed, swayX, rotY);
       drawFoliage(bloom, swayX, rotY);
-      drawFillerBuds(bloom, swayX, rotY);
+      drawFillerBuds(bloom, elapsed, swayX, rotY);
 
       // Center Hero Rose
       drawRose(0, 0.72, 0, 0.05, 0, 1.22, bloom, MAT_ROSE, swayX, rotY);
 
-      // Lush surrounding roses & blossoms
+      // Surrounding Roses & Layered Blossoms
       drawRose(-0.58, 0.46, 0.28, 0.34, 0.44, 0.98, bloom, MAT_PINK, swayX, rotY);
       drawRose(0.58, 0.48, -0.24, -0.30, -0.42, 0.98, bloom, MAT_PEACH, swayX, rotY);
       drawBlossom(0.08, 0.46, 0.60, 0.56, -0.08, 1.02, bloom, MAT_PINK, swayX, rotY);
       drawBlossom(-0.14, 0.48, -0.58, -0.54, 0.14, 1.00, bloom, MAT_LILAC, swayX, rotY);
       drawBlossom(0.48, 0.40, 0.44, 0.42, -0.42, 0.88, bloom, MAT_LILAC, swayX, rotY);
       drawBlossom(-0.48, 0.40, -0.42, -0.40, 0.42, 0.88, bloom, MAT_PEACH, swayX, rotY);
+
+      // Orbiting 3D sparkles & petals
+      drawOrbiters(elapsed, swayX, rotY);
 
       // Convert 128x192 subpixels -> 64x48 colored Braille characters
       let out = "";
@@ -497,7 +573,7 @@
           }
 
           if (mask === 0 && bestMat !== MAT_NONE) {
-            mask = 0x01; // ensure dark silhouettes still show a dot
+            mask = 0x01;
           }
 
           const ch = mask === 0 ? " " : String.fromCharCode(0x2800 + mask);
@@ -519,7 +595,6 @@
       requestAnimationFrame(render);
     }
 
-    // Touch & Mouse 360° Drag with Inertia
     const stage = document.getElementById("stage");
     function onStart(x, y) {
       dragging = true;
@@ -556,5 +631,4 @@
     requestAnimationFrame(render);
   </script>
 </body>
-
 </html>
