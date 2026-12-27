@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -12,60 +13,233 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    html,
+    body {
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 44%, #260e20 0%, #110710 54%, #050206 100%);
+      background: #050206;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
 
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #ffe5ec;
+      opacity: 0;
+      animation: twinkle ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+
+      0%,
+      100% {
+        opacity: 0.08;
+        transform: scale(0.8);
+      }
+
+      50% {
+        opacity: 0.65;
+        transform: scale(1.3);
+      }
+    }
+
+    /* Occasional soft shooting star */
+    .shooting-star {
+      position: fixed;
+      top: 12%;
+      left: -20%;
+      width: 90px;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(255, 229, 236, 0) 0%, rgba(255, 229, 236, 0.85) 100%);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transform: rotate(22deg);
+      animation: shoot 8s ease-in-out 2s infinite;
+    }
+
+    @keyframes shoot {
+
+      0%,
+      82%,
+      100% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(22deg);
+      }
+
+      85% {
+        opacity: 0.85;
+      }
+
+      94% {
+        opacity: 0;
+        transform: translate3d(135vw, 38vh, 0) rotate(22deg);
+      }
+    }
+
+    .aura {
+      position: fixed;
+      inset: -15%;
+      background: radial-gradient(circle at 50% 44%, rgba(168, 22, 74, 0.24) 0%, rgba(56, 16, 48, 0.14) 38%, rgba(5, 2, 6, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform, opacity;
+    }
+
+    .whisper {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: lowercase;
+      color: rgba(255, 205, 220, 0.58);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      animation: whisperReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+    }
+
+    @keyframes whisperReveal {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
     .stage {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-bottom: 26px;
+      padding-bottom: 24px;
       overflow: hidden;
+      opacity: 0;
+      transform: scale(0.95) translateY(8px);
+      animation: stageEnter 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    pre#bouquet {
-      font-family: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', 'JetBrains Mono', monospace;
-      line-height: 1.0;
-      letter-spacing: 0;
-      white-space: pre;
-      text-align: center;
+    @keyframes stageEnter {
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    canvas#bouquet {
+      display: block;
       pointer-events: none;
     }
 
     .apology {
       position: fixed;
-      bottom: max(16px, env(safe-area-inset-bottom));
+      bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: 88%;
       text-align: center;
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 12px;
-      letter-spacing: 0.02em;
-      color: rgba(255, 214, 224, 0.72);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.03em;
       pointer-events: none;
       z-index: 2;
+      opacity: 0;
+      animation: textReveal 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.8s forwards;
+    }
+
+    .apology span {
+      display: inline-block;
+      background: linear-gradient(110deg,
+          rgba(255, 200, 215, 0.65) 0%,
+          rgba(255, 240, 245, 0.96) 45%,
+          rgba(255, 190, 210, 0.65) 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      animation: textShimmer 5.5s ease-in-out infinite, textFloat 4.5s ease-in-out infinite;
+    }
+
+    .apology span.fading {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    @keyframes textReveal {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    @keyframes textShimmer {
+
+      0%,
+      100% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+    }
+
+    @keyframes textFloat {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-2.5px);
+      }
     }
   </style>
 </head>
+
 <body>
+  <div class="stars" id="stars"></div>
+  <div class="shooting-star"></div>
+  <div class="aura" id="aura"></div>
+  <p class="whisper">special delivery buat kamu ✿</p>
   <main class="stage" id="stage">
-    <pre id="bouquet" aria-label="3D Flower Bouquet"></pre>
+    <canvas id="bouquet" aria-label="3D Flower Bouquet"></canvas>
   </main>
-  <p class="apology">maaf ya udah bikin kamu kesel, jangan marah lagi 🤍</p>
+  <p class="apology"><span id="apology-text">maaf ya udah bikin kamu kesel 🤍</span></p>
 
   <script>
-    // 64x48 Braille grid => 128x192 subpixels
+    // 64x48 Braille grid => 128x192 subpixels rendered on fast 2D Canvas
     const COLS = 64;
     const ROWS = 48;
     const PW = COLS * 2;
@@ -88,14 +262,7 @@
     const MAT_RIBBON = 9;
     const MAT_SPARK = 10;
 
-    // 2x4 ordered Bayer threshold for smooth Braille shading
-    const BAYER = [
-      0.08, 0.52,
-      0.72, 0.28,
-      0.20, 0.84,
-      0.92, 0.40
-    ];
-
+    const BAYER = [0.08, 0.52, 0.72, 0.28, 0.20, 0.84, 0.92, 0.40];
     const DOT_BIT = [
       [0x01, 0x08],
       [0x02, 0x10],
@@ -103,9 +270,10 @@
       [0x40, 0x80]
     ];
 
-    // Normalized key light (top-front-right)
+    // Precomputed Braille character lookup table (256 entries)
+    const BRAILLE = Array.from({ length: 256 }, (_, m) => (m === 0 ? " " : String.fromCharCode(0x2800 + m)));
+
     const LX = 0.40, LY = 0.68, LZ = -0.61;
-    // Half-vector for Blinn-Phong specular (light + view(0,0,-1))
     const HX = 0.22, HY = 0.37, HZ = -0.90;
 
     let rotY = 0.25;
@@ -116,29 +284,59 @@
     let lastX = 0;
     let lastY = 0;
     const startTime = performance.now();
+    let prevTime = startTime;
 
-    const bouquetEl = document.getElementById("bouquet");
+    const canvas = document.getElementById("bouquet");
+    const ctx = canvas.getContext("2d", { alpha: true });
+    const auraEl = document.getElementById("aura");
 
-    // Balanced mobile sizing with clean breathing room
+    let fontSize = 8;
+    let cellW = 5;
+    let cellH = 8;
+    let dpr = 1;
+
     function fitToScreen() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
       const byWidth = (vw * 0.86) / (COLS * 0.60);
       const byHeight = (vh * 0.78) / (ROWS * 1.0);
-      const fs = Math.max(5.5, Math.min(byWidth, byHeight));
-      bouquetEl.style.fontSize = `${fs.toFixed(2)}px`;
+      fontSize = Math.max(5.5, Math.min(byWidth, byHeight));
+
+      ctx.font = `${fontSize}px ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', 'JetBrains Mono', monospace`;
+      cellW = ctx.measureText("⣿").width || fontSize * 0.6;
+      cellH = fontSize;
+
+      const cssW = Math.ceil(COLS * cellW);
+      const cssH = Math.ceil(ROWS * cellH);
+
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      canvas.width = Math.ceil(cssW * dpr);
+      canvas.height = Math.ceil(cssH * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `${fontSize}px ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', 'JetBrains Mono', monospace`;
+      ctx.textBaseline = "top";
     }
     fitToScreen();
     window.addEventListener("resize", fitToScreen);
 
-    // 3D orbiting sparkles & floating petals
-    const ORBITERS = Array.from({ length: 26 }, (_, i) => ({
-      radius: 0.95 + (i % 5) * 0.14,
-      speed: (0.35 + (i % 4) * 0.12) * (i % 2 === 0 ? 1 : -1),
-      phase: (i / 26) * Math.PI * 2,
-      yBase: -0.6 + (i / 26) * 1.85,
+    function easeOutCubic(x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const t = 1 - x;
+      return 1 - t * t * t;
+    }
+
+    const ORBITERS = Array.from({ length: 24 }, (_, i) => ({
+      radius: 0.92 + (i % 5) * 0.14,
+      speed: (0.30 + (i % 4) * 0.10) * (i % 2 === 0 ? 1 : -1),
+      phase: (i / 24) * Math.PI * 2,
+      yBase: -0.64 + (i / 24) * 1.90,
       ampY: 0.12 + (i % 3) * 0.06,
-      isPetal: i % 3 === 0
+      kind: i % 5 === 0 ? 2 : (i % 3 === 0 ? 1 : 0) // 2=heart, 1=petal, 0=spark
     }));
 
     function colorFor(mat, lum) {
@@ -199,24 +397,30 @@
       }
     }
 
-    function plot(x, y, z, nx, ny, nz, mat, rx, ry, edgeBoost = 0) {
-      const cy = Math.cos(ry), sy = Math.sin(ry);
-      const x1 = x * cy + z * sy;
-      const z1 = -x * sy + z * cy;
-      const nx1 = nx * cy + nz * sy;
-      const nz1 = -nx * sy + nz * cy;
+    // Per-frame cached rotation trig values
+    let gCy = 1, gSy = 0, gCx = 1, gSx = 0;
 
-      const cx = Math.cos(rx), sx = Math.sin(rx);
-      const y2 = y * cx - z1 * sx;
-      const z2 = y * sx + z1 * cx;
-      const ny2 = ny * cx - nz1 * sx;
-      const nz2 = ny * sx + nz1 * cx;
+    function setRotation(rx, ry) {
+      gCy = Math.cos(ry);
+      gSy = Math.sin(ry);
+      gCx = Math.cos(rx);
+      gSx = Math.sin(rx);
+    }
 
-      const camDist = 4.45;
-      const ooz = 1 / (camDist + z2);
+    function plot(x, y, z, nx, ny, nz, mat, edgeBoost = 0) {
+      const x1 = x * gCy + z * gSy;
+      const z1 = -x * gSy + z * gCy;
+      const nx1 = nx * gCy + nz * gSy;
+      const nz1 = -nx * gSy + nz * gCy;
 
-      const px = Math.floor(PW * 0.5 + 216 * ooz * x1);
-      const py = Math.floor(PH * 0.5 - 258 * ooz * (y2 + 0.05));
+      const y2 = y * gCx - z1 * gSx;
+      const z2 = y * gSx + z1 * gCx;
+      const ny2 = ny * gCx - nz1 * gSx;
+      const nz2 = ny * gSx + nz1 * gCx;
+
+      const ooz = 1 / (4.45 + z2);
+      const px = (PW * 0.5 + 216 * ooz * x1) | 0;
+      const py = (PH * 0.5 - 258 * ooz * (y2 + 0.05)) | 0;
 
       if (px < 0 || px >= PW || py < 0 || py >= PH) return;
 
@@ -224,45 +428,47 @@
       if (ooz > zBuf[idx]) {
         zBuf[idx] = ooz;
         const diffuse = Math.abs(nx1 * LX + ny2 * LY + nz2 * LZ);
-        const spec = Math.pow(Math.abs(nx1 * HX + ny2 * HY + nz2 * HZ), 6) * 0.28;
-        const rim = Math.max(0, 1 - Math.abs(nz2)) * 0.18;
-        const lum = Math.max(0.12, Math.min(1.0, diffuse * 0.72 + spec + rim + edgeBoost + 0.12));
+        const hDot = Math.abs(nx1 * HX + ny2 * HY + nz2 * HZ);
+        const spec = hDot * hDot * hDot * hDot * 0.25;
+        const rim = (1 - Math.abs(nz2)) * 0.16;
+        let lum = diffuse * 0.72 + spec + rim + edgeBoost + 0.12;
+        if (lum > 1) lum = 1;
+        else if (lum < 0.12) lum = 0.12;
         lBuf[idx] = lum;
         mBuf[idx] = mat;
       }
     }
 
-    // Sculpted 3D Rose with curled guard petals & rim highlights
-    function drawRose(ox, oy, oz, tiltX, tiltZ, size, bloom, mat, rx, ry) {
-      const layers = 56;
-      const pSteps = 22;
-      const ctx = Math.cos(tiltX), stx = Math.sin(tiltX);
+    function drawRose(ox, oy, oz, tiltX, tiltZ, size, bloom, breathe, mat, layers, pSteps) {
+      const ctxT = Math.cos(tiltX), stx = Math.sin(tiltX);
       const ctz = Math.cos(tiltZ), stz = Math.sin(tiltZ);
 
       for (let i = 0; i <= layers; i++) {
         const t = i / layers;
-        const theta = t * Math.PI * 9.5;
-        const open = 0.24 + bloom * 0.76;
-        const rBase = (0.045 + t * 0.45) * size * open;
+        const theta = t * 29.845; // 9.5 * PI
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const wave = 1 + 0.22 * Math.sin(theta * 2.5);
+        const open = 0.22 + bloom * 0.78 + breathe * 0.03 * t;
+        const rBase = (0.045 + t * 0.45) * size * open * wave;
 
         for (let j = 0; j <= pSteps; j++) {
           const v = j / pSteps;
-          const wave = 1 + 0.22 * Math.sin(theta * 2.5);
-          const r = rBase * (0.33 + 0.74 * Math.sin(v * Math.PI * 0.65)) * wave;
-          const curl = Math.pow(v, 2.2) * 0.14 * t * size * open;
+          const r = rBase * (0.33 + 0.74 * Math.sin(v * 2.042));
+          const curl = v * v * 0.14 * t * size * open;
 
-          const lx = (r + curl) * Math.cos(theta);
-          const lz = (r + curl) * Math.sin(theta);
+          const lx = (r + curl) * cosT;
+          const lz = (r + curl) * sinT;
           const ly = (v * 0.44 - (1 - t) * 0.09 - curl * 0.52) * size;
 
-          const lnx = Math.cos(theta) * 0.75;
-          const lnz = Math.sin(theta) * 0.75;
+          const lnx = cosT * 0.75;
+          const lnz = sinT * 0.75;
           const lny = 0.45 + (1 - v) * 0.35;
 
-          const y1 = ly * ctx - lz * stx;
-          const z1 = ly * stx + lz * ctx;
-          const ny1 = lny * ctx - lnz * stx;
-          const nz1 = lny * stx + lnz * ctx;
+          const y1 = ly * ctxT - lz * stx;
+          const z1 = ly * stx + lz * ctxT;
+          const ny1 = lny * ctxT - lnz * stx;
+          const nz1 = lny * stx + lnz * ctxT;
 
           const x2 = lx * ctz - y1 * stz;
           const y2 = lx * stz + y1 * ctz;
@@ -270,280 +476,264 @@
           const ny2 = lnx * stz + ny1 * ctz;
 
           const m = t < 0.10 && v > 0.58 ? MAT_GOLD : mat;
-          const rimBoost = v > 0.88 ? 0.16 : 0;
-          plot(ox + x2, oy + y2, oz + z1, nx2, ny2, nz1, m, rx, ry, rimBoost);
+          plot(ox + x2, oy + y2, oz + z1, nx2, ny2, nz1, m, v > 0.88 ? 0.15 : 0);
         }
       }
     }
 
-    // Layered 3D Dahlia / Blossom (double-row petals)
-    function drawBlossom(ox, oy, oz, tiltX, tiltZ, size, bloom, mat, rx, ry) {
-      const ctx = Math.cos(tiltX), stx = Math.sin(tiltX);
+    function drawBlossom(ox, oy, oz, tiltX, tiltZ, size, bloom, breathe, mat) {
+      const ctxT = Math.cos(tiltX), stx = Math.sin(tiltX);
       const ctz = Math.cos(tiltZ), stz = Math.sin(tiltZ);
-      const open = 0.28 + bloom * 0.72;
+      const open = 0.26 + bloom * 0.74 + breathe * 0.03;
 
       for (let row = 0; row < 2; row++) {
-        const petals = row === 0 ? 5 : 5;
         const rowScale = row === 0 ? 1.0 : 0.68;
-        const rowOffset = row === 0 ? 0 : Math.PI / 5;
+        const rowOffset = row === 0 ? 0 : 0.6283;
         const rowLift = row === 0 ? 0 : 0.05 * size;
 
-        for (let p = 0; p < petals; p++) {
-          const baseA = (p / petals) * Math.PI * 2 + rowOffset;
-          for (let u = 0; u <= 16; u++) {
-            const uf = u / 16;
+        for (let p = 0; p < 5; p++) {
+          const baseA = p * 1.2566 + rowOffset;
+          for (let u = 0; u <= 11; u++) {
+            const uf = u / 11;
             const width = Math.sin(uf * Math.PI) * 0.25 * size * rowScale * open;
-            for (let v = -8; v <= 8; v++) {
-              const vf = v / 8;
-              if (Math.abs(vf) < 0.16 && uf > 0.86) continue;
-              const r = (0.04 + uf * 0.48 * size * rowScale) * open;
-              const ang = baseA + vf * (width / Math.max(0.12, r));
-              const lx = r * Math.cos(ang);
-              const lz = r * Math.sin(ang);
-              const ly = rowLift + Math.sin(uf * 1.75) * 0.14 * size - Math.pow(vf, 2) * 0.03 * size;
+            const r = (0.04 + uf * 0.48 * size * rowScale) * open;
+            const rSafe = r > 0.12 ? r : 0.12;
+            const lyBase = rowLift + Math.sin(uf * 1.75) * 0.14 * size;
 
-              const y1 = ly * ctx - lz * stx;
-              const z1 = ly * stx + lz * ctx;
+            for (let v = -5; v <= 5; v++) {
+              const vf = v * 0.2;
+              if (Math.abs(vf) < 0.16 && uf > 0.86) continue;
+              const ang = baseA + vf * (width / rSafe);
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              const lx = r * ca;
+              const lz = r * sa;
+              const ly = lyBase - vf * vf * 0.03 * size;
+
+              const y1 = ly * ctxT - lz * stx;
+              const z1 = ly * stx + lz * ctxT;
               const x2 = lx * ctz - y1 * stz;
               const y2 = lx * stz + y1 * ctz;
 
-              plot(ox + x2, oy + y2, oz + z1, Math.cos(ang) * 0.3, 0.9, Math.sin(ang) * 0.3, mat, rx, ry, uf > 0.85 ? 0.14 : 0);
+              plot(ox + x2, oy + y2, oz + z1, ca * 0.3, 0.9, sa * 0.3, mat, uf > 0.85 ? 0.14 : 0);
             }
           }
         }
       }
 
-      // Golden stamens
-      for (let s = 0; s < 14; s++) {
-        const a = (s / 14) * Math.PI * 2;
-        for (let h = 0; h <= 5; h++) {
-          const hf = h / 5;
+      for (let s = 0; s < 10; s++) {
+        const a = s * 0.6283;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        for (let h = 1; h <= 4; h++) {
+          const hf = h * 0.25;
           const r = 0.075 * size * hf;
-          const lx = r * Math.cos(a);
-          const lz = r * Math.sin(a);
+          const lx = r * ca;
+          const lz = r * sa;
           const ly = (0.04 + hf * 0.09) * size;
-          const y1 = ly * ctx - lz * stx;
-          const z1 = ly * stx + lz * ctx;
+          const y1 = ly * ctxT - lz * stx;
+          const z1 = ly * stx + lz * ctxT;
           const x2 = lx * ctz - y1 * stz;
           const y2 = lx * stz + y1 * ctz;
-          plot(ox + x2, oy + y2, oz + z1, 0, 1, 0, MAT_GOLD, rx, ry, 0.15);
+          plot(ox + x2, oy + y2, oz + z1, 0, 1, 0, MAT_GOLD, 0.15);
         }
       }
     }
 
-    // 3D Fern Fronds & Broad Leaves
-    function drawFoliage(bloom, rx, ry) {
-      const leafClusters = 14;
-      for (let c = 0; c < leafClusters; c++) {
-        const ang = (c / leafClusters) * Math.PI * 2 + 0.18;
+    function drawFoliage(bloom, elapsed) {
+      for (let c = 0; c < 12; c++) {
+        const ang = (c / 12) * 6.283 + 0.18;
         const ca = Math.cos(ang), sa = Math.sin(ang);
-        const tilt = 0.45 + (c % 3) * 0.14;
+        const tilt = 0.45 + (c % 3) * 0.14 + Math.sin(elapsed * 1.5 + c * 0.7) * 0.03;
         const lenMax = (0.78 + (c % 2) * 0.18) * (0.45 + bloom * 0.55);
 
-        for (let u = 0; u <= 24; u++) {
-          const uf = u / 24;
+        for (let u = 0; u <= 15; u++) {
+          const uf = u / 15;
           const r = 0.24 + uf * lenMax;
           const width = Math.sin(uf * Math.PI) * 0.20;
-          for (let v = -8; v <= 8; v++) {
-            const vf = v / 8;
-            const lx = r;
-            const ly = 0.12 + uf * tilt - Math.pow(uf, 2) * 0.22 + Math.abs(vf) * 0.035;
+          const lyBase = 0.12 + uf * tilt - uf * uf * 0.22;
+          for (let v = -4; v <= 4; v++) {
+            const vf = v * 0.25;
             const lz = vf * width;
-            plot(lx * ca - lz * sa, ly, lx * sa + lz * ca, ca * 0.3, 0.88, sa * 0.3, MAT_LEAF, rx, ry);
+            const ly = lyBase + Math.abs(vf) * 0.035;
+            plot(r * ca - lz * sa, ly, r * sa + lz * ca, ca * 0.3, 0.88, sa * 0.3, MAT_LEAF);
           }
         }
       }
     }
 
-    // Baby's breath golden buds
-    function drawFillerBuds(bloom, elapsed, rx, ry) {
-      const buds = [
-        [0.44, 0.78, 0.38], [-0.46, 0.76, 0.35], [0.02, 0.90, -0.52],
-        [0.64, 0.50, -0.22], [-0.64, 0.52, -0.20], [0.34, 0.56, 0.60],
-        [-0.32, 0.58, 0.58], [0.54, 0.66, 0.12], [-0.56, 0.64, 0.10],
-        [0.20, 0.84, 0.46], [-0.22, 0.86, -0.42]
-      ];
+    const BUDS = [
+      [0.44, 0.78, 0.38], [-0.46, 0.76, 0.35], [0.02, 0.90, -0.52],
+      [0.64, 0.50, -0.22], [-0.64, 0.52, -0.20], [0.34, 0.56, 0.60],
+      [-0.32, 0.58, 0.58], [0.54, 0.66, 0.12], [-0.56, 0.64, 0.10],
+      [0.20, 0.84, 0.46], [-0.22, 0.86, -0.42]
+    ];
+
+    function drawFillerBuds(bloom, elapsed) {
       const s = 0.45 + bloom * 0.55;
-      buds.forEach(([bx, by, bz], bi) => {
-        const pulse = 0.08 * Math.sin(elapsed * 2.5 + bi);
-        for (let r = 0; r <= 3; r++) {
-          const rf = (r / 3) * 0.045;
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2;
-            plot(
-              bx * s + rf * Math.cos(a),
-              by + (3 - r) * 0.01,
-              bz * s + rf * Math.sin(a),
-              Math.cos(a), 0.8, Math.sin(a),
-              MAT_GOLD, rx, ry, 0.15 + pulse
-            );
+      for (let bi = 0; bi < BUDS.length; bi++) {
+        const [bx, by, bz] = BUDS[bi];
+        const pulse = 0.10 * Math.sin(elapsed * 2.5 + bi);
+        const bob = Math.sin(elapsed * 1.8 + bi) * 0.015;
+        for (let r = 1; r <= 2; r++) {
+          const rf = r * 0.022;
+          for (let i = 0; i < 6; i++) {
+            const a = i * 1.047;
+            plot(bx * s + rf * Math.cos(a), by + bob, bz * s + rf * Math.sin(a), 0, 0.9, 0, MAT_GOLD, 0.16 + pulse);
           }
         }
-      });
+      }
     }
 
-    // Two-Tone Wrapping Paper + Inner Pearl Tissue + Animated Satin Ribbon Bow
-    function drawWrapAndRibbon(elapsed, rx, ry) {
-      // Outer sculpted wrap cone
-      for (let h = 0; h <= 62; h++) {
-        const hf = h / 62;
+    function drawWrapAndRibbon(elapsed) {
+      // Cone wrap
+      for (let h = 0; h <= 40; h++) {
+        const hf = h / 40;
         const y = -1.28 + hf * 1.48;
         const baseRad = 0.13 + Math.pow(hf, 0.92) * 0.85;
-        const steps = 84;
-        for (let a = 0; a < steps; a++) {
-          const ang = (a / steps) * Math.PI * 2;
+        const collarFac = hf > 0.84 ? (hf - 0.84) / 0.16 : 0;
+        for (let a = 0; a < 54; a++) {
+          const ang = (a / 54) * 6.283;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
           const fold = 1 + 0.045 * Math.sin(ang * 7 + hf * 2.0);
-          const collarWave = hf > 0.84 ? Math.sin(ang * 6) * 0.09 * ((hf - 0.84) / 0.16) : 0;
+          const collarWave = collarFac ? Math.sin(ang * 6) * 0.09 * collarFac : 0;
           const rad = baseRad * fold;
-          plot(
-            rad * Math.cos(ang),
-            y + collarWave,
-            rad * Math.sin(ang),
-            Math.cos(ang), 0.28, Math.sin(ang),
-            MAT_WRAP, rx, ry
-          );
+          plot(rad * ca, y + collarWave, rad * sa, ca, 0.28, sa, MAT_WRAP);
         }
       }
 
-      // Inner pearl tissue paper collar peeking above the wrap
-      for (let h = 0; h <= 16; h++) {
-        const hf = h / 16;
+      // Inner pearl tissue collar
+      for (let h = 0; h <= 10; h++) {
+        const hf = h * 0.1;
         const y = 0.12 + hf * 0.20;
         const baseRad = 0.84 + hf * 0.10;
-        for (let a = 0; a < 72; a++) {
-          const ang = (a / 72) * Math.PI * 2;
-          const crinkle = Math.sin(ang * 9 + 0.5) * 0.045;
-          plot(
-            (baseRad + crinkle) * Math.cos(ang),
-            y + Math.cos(ang * 5) * 0.04,
-            (baseRad + crinkle) * Math.sin(ang),
-            Math.cos(ang), 0.4, Math.sin(ang),
-            MAT_TISSUE, rx, ry
-          );
+        for (let a = 0; a < 48; a++) {
+          const ang = (a / 48) * 6.283;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const r = baseRad + Math.sin(ang * 9 + 0.5) * 0.045;
+          plot(r * ca, y + Math.cos(ang * 5) * 0.04, r * sa, ca, 0.4, sa, MAT_TISSUE);
         }
       }
 
       // Stems at bottom
       for (let s = -2; s <= 2; s++) {
-        for (let h = 0; h <= 10; h++) {
-          const y = -1.26 - h * 0.018;
-          for (let dx = -1; dx <= 1; dx++) {
-            plot(s * 0.045 + dx * 0.01, y, (s % 2) * 0.03, 0, -0.5, 1, MAT_LEAF, rx, ry);
-          }
+        for (let h = 0; h <= 7; h++) {
+          plot(s * 0.045, -1.26 - h * 0.025, (s % 2) * 0.03, 0, -0.5, 1, MAT_LEAF);
         }
       }
 
       // Satin ribbon band
-      for (let a = 0; a < 80; a++) {
-        const ang = (a / 80) * Math.PI * 2;
-        const rad = 0.465;
-        for (let dy = -3; dy <= 3; dy++) {
-          plot(
-            rad * Math.cos(ang),
-            -0.66 + dy * 0.018,
-            rad * Math.sin(ang),
-            Math.cos(ang), 0, Math.sin(ang),
-            MAT_RIBBON, rx, ry, 0.1
-          );
+      for (let a = 0; a < 52; a++) {
+        const ang = (a / 52) * 6.283;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        for (let dy = -2; dy <= 2; dy++) {
+          plot(0.465 * ca, -0.66 + dy * 0.022, 0.465 * sa, ca, 0, sa, MAT_RIBBON, 0.1);
         }
       }
 
-      // 3D Satin Bow + Gently Flowing Streamer Tails
+      // Satin bow & flowing tails
       for (const side of [-1, 1]) {
-        for (let u = 0; u <= 28; u++) {
-          const ang = (u / 28) * Math.PI * 2;
-          for (let w = -2; w <= 2; w++) {
-            const lx = side * (0.18 + 0.16 * Math.cos(ang));
-            const ly = -0.66 + 0.11 * Math.sin(ang) + w * 0.015;
-            const lz = -0.50 - 0.06 * Math.abs(Math.sin(ang));
-            plot(lx, ly, lz, side * 0.3, 0.2, -0.9, MAT_RIBBON, rx, ry, 0.12);
+        for (let u = 0; u <= 20; u++) {
+          const ang = (u / 20) * 6.283;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          for (let w = -1; w <= 1; w++) {
+            plot(side * (0.18 + 0.16 * ca), -0.66 + 0.11 * sa + w * 0.018, -0.50 - 0.06 * Math.abs(sa), side * 0.3, 0.2, -0.9, MAT_RIBBON, 0.12);
           }
         }
-        for (let t = 0; t <= 28; t++) {
-          const tf = t / 28;
-          const wave = Math.sin(elapsed * 2.2 - tf * 3.5 + side) * 0.035 * tf;
+        for (let t = 0; t <= 18; t++) {
+          const tf = t / 18;
+          const wave = Math.sin(elapsed * 2.2 - tf * 3.5 + side) * 0.04 * tf;
           const lx = side * (0.06 + tf * 0.21 + Math.sin(tf * 3) * 0.03) + wave;
           const ly = -0.70 - tf * 0.42;
           const lz = -0.49 + tf * 0.07 + wave * 0.6;
-          for (let w = -1; w <= 1; w++) {
-            plot(lx + w * 0.016, ly, lz, 0, 0.2, -1, MAT_RIBBON, rx, ry, 0.08);
-          }
+          plot(lx, ly, lz, 0, 0.2, -1, MAT_RIBBON, 0.08);
+          plot(lx + side * 0.018, ly, lz, 0, 0.2, -1, MAT_RIBBON, 0.08);
         }
       }
     }
 
-    // 3D Orbiting Fireflies & Floating Petals in Z-buffer
-    function drawOrbiters(elapsed, rx, ry) {
-      for (const o of ORBITERS) {
+    function drawOrbiters(elapsed) {
+      for (let i = 0; i < ORBITERS.length; i++) {
+        const o = ORBITERS[i];
         const ang = o.phase + elapsed * o.speed;
         const ox = o.radius * Math.cos(ang);
         const oz = o.radius * Math.sin(ang);
         const oy = o.yBase + Math.sin(elapsed * 1.6 + o.phase) * o.ampY;
 
-        if (o.isPetal) {
-          // Tiny 3D floating petal
-          for (let u = -1; u <= 1; u++) {
-            for (let v = -1; v <= 1; v++) {
-              plot(
-                ox + u * 0.02,
-                oy + v * 0.015,
-                oz + u * 0.01,
-                0.3, 0.8, -0.4,
-                MAT_PINK, rx, ry, 0.2
-              );
-            }
+        if (o.kind === 2) {
+          const hs = 0.0042;
+          for (let t = 0; t < 12; t++) {
+            const a = (t / 12) * 6.283;
+            const sa = Math.sin(a);
+            const hx = 16 * sa * sa * sa * hs;
+            const hy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * hs;
+            plot(ox + hx, oy + hy, oz, 0, 0.3, -0.9, MAT_ROSE, 0.28);
           }
+        } else if (o.kind === 1) {
+          plot(ox, oy, oz, 0.3, 0.8, -0.4, MAT_PINK, 0.22);
+          plot(ox + 0.02, oy + 0.01, oz, 0.3, 0.8, -0.4, MAT_PINK, 0.22);
         } else {
-          // Glowing firefly
           const glow = 0.5 + 0.5 * Math.sin(elapsed * 3.2 + o.phase);
-          plot(ox, oy, oz, 0, 1, 0, MAT_SPARK, rx, ry, glow * 0.4);
-          plot(ox + 0.015, oy, oz, 0, 1, 0, MAT_SPARK, rx, ry, glow * 0.3);
+          plot(ox, oy, oz, 0, 1, 0, MAT_SPARK, glow * 0.4);
         }
       }
     }
 
     function render(now) {
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
       const elapsed = (now - startTime) / 1000;
-      const rawBloom = Math.min(1, elapsed / 2.2);
-      const bloom = 1 - Math.pow(1 - rawBloom, 3);
+
+      const bloomFoliage = easeOutCubic(elapsed / 1.4);
+      const bloomHero = easeOutCubic((elapsed - 0.15) / 1.9);
+      const bloomRing = easeOutCubic((elapsed - 0.40) / 2.1);
+      const breathe = Math.sin(elapsed * 1.8);
 
       zBuf.fill(0);
       mBuf.fill(MAT_NONE);
 
       if (!dragging) {
-        rotY += 0.011 + velY;
-        rotX += velX;
-        velY *= 0.92;
-        velX *= 0.92;
+        rotY += (0.58 + velY * 60) * dt;
+        rotX += velX * 60 * dt;
+        const damp = Math.pow(0.008, dt);
+        velY *= damp;
+        velX *= damp;
         rotX = Math.max(-0.25, Math.min(1.0, rotX));
       }
 
-      const swayX = rotX + Math.sin(elapsed * 1.1) * 0.03;
+      const swayX = rotX + Math.sin(elapsed * 1.15) * 0.032;
+      const floatY = Math.sin(elapsed * 1.35) * 0.028;
 
-      drawWrapAndRibbon(elapsed, swayX, rotY);
-      drawFoliage(bloom, swayX, rotY);
-      drawFillerBuds(bloom, elapsed, swayX, rotY);
+      const auraX = Math.sin(rotY) * 14;
+      const auraY = (rotX - 0.34) * 18;
+      const auraPulse = 0.5 + 0.5 * Math.sin(elapsed * 1.1);
+      auraEl.style.transform = `translate3d(${auraX.toFixed(1)}px, ${auraY.toFixed(1)}px, 0) scale(${(0.96 + auraPulse * 0.09).toFixed(3)})`;
+      auraEl.style.opacity = (0.78 + auraPulse * 0.22).toFixed(2);
 
-      // Center Hero Rose
-      drawRose(0, 0.72, 0, 0.05, 0, 1.22, bloom, MAT_ROSE, swayX, rotY);
+      setRotation(swayX, rotY);
 
-      // Surrounding Roses & Layered Blossoms
-      drawRose(-0.58, 0.46, 0.28, 0.34, 0.44, 0.98, bloom, MAT_PINK, swayX, rotY);
-      drawRose(0.58, 0.48, -0.24, -0.30, -0.42, 0.98, bloom, MAT_PEACH, swayX, rotY);
-      drawBlossom(0.08, 0.46, 0.60, 0.56, -0.08, 1.02, bloom, MAT_PINK, swayX, rotY);
-      drawBlossom(-0.14, 0.48, -0.58, -0.54, 0.14, 1.00, bloom, MAT_LILAC, swayX, rotY);
-      drawBlossom(0.48, 0.40, 0.44, 0.42, -0.42, 0.88, bloom, MAT_LILAC, swayX, rotY);
-      drawBlossom(-0.48, 0.40, -0.42, -0.40, 0.42, 0.88, bloom, MAT_PEACH, swayX, rotY);
+      drawWrapAndRibbon(elapsed);
+      drawFoliage(bloomFoliage, elapsed);
+      drawFillerBuds(bloomRing, elapsed);
 
-      // Orbiting 3D sparkles & petals
-      drawOrbiters(elapsed, swayX, rotY);
+      drawRose(0, 0.72 + floatY, 0, 0.05, 0, 1.22, bloomHero, breathe, MAT_ROSE, 38, 14);
+      drawRose(-0.58, 0.46 + floatY, 0.28, 0.34, 0.44, 0.98, bloomRing, breathe * 0.8, MAT_PINK, 32, 12);
+      drawRose(0.58, 0.48 + floatY, -0.24, -0.30, -0.42, 0.98, bloomRing, -breathe * 0.8, MAT_PEACH, 32, 12);
 
-      // Convert 128x192 subpixels -> 64x48 colored Braille characters
-      let out = "";
+      drawBlossom(0.08, 0.46 + floatY, 0.60, 0.56, -0.08, 1.02, bloomRing, breathe, MAT_PINK);
+      drawBlossom(-0.14, 0.48 + floatY, -0.58, -0.54, 0.14, 1.00, bloomRing, -breathe, MAT_LILAC);
+      drawBlossom(0.48, 0.40 + floatY, 0.44, 0.42, -0.42, 0.88, bloomRing, breathe * 0.7, MAT_LILAC);
+      drawBlossom(-0.48, 0.40 + floatY, -0.42, -0.40, 0.42, 0.88, bloomRing, -breathe * 0.7, MAT_PEACH);
+
+      drawOrbiters(elapsed);
+
+      // Fast Canvas Braille rendering (zero DOM thrashing)
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+
       for (let cy = 0; cy < ROWS; cy++) {
+        const py0 = cy * 4;
+        const drawY = cy * cellH;
         let curColor = "";
         let run = "";
-        const py0 = cy * 4;
+        let runStartCx = 0;
 
         for (let cx = 0; cx < COLS; cx++) {
           const px0 = cx * 2;
@@ -559,8 +749,7 @@
               const mat = mBuf[idx];
               if (mat !== MAT_NONE) {
                 const lum = lBuf[idx];
-                const bIdx = dy * 2 + dx;
-                if (lum >= BAYER[bIdx] * 0.72) {
+                if (lum >= BAYER[dy * 2 + dx] * 0.72) {
                   mask |= DOT_BIT[dy][dx];
                 }
                 if (zBuf[idx] > bestZ) {
@@ -572,26 +761,28 @@
             }
           }
 
-          if (mask === 0 && bestMat !== MAT_NONE) {
-            mask = 0x01;
-          }
-
-          const ch = mask === 0 ? " " : String.fromCharCode(0x2800 + mask);
+          if (mask === 0 && bestMat !== MAT_NONE) mask = 0x01;
+          const ch = BRAILLE[mask];
           const col = bestMat === MAT_NONE ? "" : colorFor(bestMat, bestLum);
 
           if (col !== curColor) {
-            if (run) out += curColor ? `<span style="color:${curColor}">${run}</span>` : run;
+            if (run && curColor) {
+              ctx.fillStyle = curColor;
+              ctx.fillText(run, runStartCx * cellW, drawY);
+            }
             curColor = col;
             run = ch;
+            runStartCx = cx;
           } else {
             run += ch;
           }
         }
-        if (run) out += curColor ? `<span style="color:${curColor}">${run}</span>` : run;
-        if (cy < ROWS - 1) out += "\n";
+        if (run && curColor) {
+          ctx.fillStyle = curColor;
+          ctx.fillText(run, runStartCx * cellW, drawY);
+        }
       }
 
-      bouquetEl.innerHTML = out;
       requestAnimationFrame(render);
     }
 
@@ -628,7 +819,46 @@
     }, { passive: true });
     stage.addEventListener("touchend", onEnd);
 
+    (function initStars() {
+      const container = document.getElementById("stars");
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement("span");
+        s.className = "star";
+        s.style.left = `${(Math.random() * 96 + 2).toFixed(1)}%`;
+        s.style.top = `${(Math.random() * 92 + 4).toFixed(1)}%`;
+        s.style.animationDuration = `${(2.8 + Math.random() * 3.4).toFixed(1)}s`;
+        s.style.animationDelay = `${(-Math.random() * 4).toFixed(1)}s`;
+        container.appendChild(s);
+      }
+    })();
+
+    // Auto-cycling gentle apology lines (zero interaction required)
+    (function initApologyCycle() {
+      const customMsg = new URLSearchParams(window.location.search).get("msg");
+      const el = document.getElementById("apology-text");
+      if (customMsg) {
+        el.textContent = customMsg;
+        return;
+      }
+      const lines = [
+        "maaf ya udah bikin kamu kesel 🤍",
+        "aku tau aku salah, dan aku nyesel banget",
+        "jangan ngambek lama-lama ya, kangen senyum kamu 🥺",
+        "aku sayang banget sama kamu 🌸"
+      ];
+      let idx = 0;
+      setInterval(() => {
+        el.classList.add("fading");
+        setTimeout(() => {
+          idx = (idx + 1) % lines.length;
+          el.textContent = lines[idx];
+          el.classList.remove("fading");
+        }, 700);
+      }, 4500);
+    })();
+
     requestAnimationFrame(render);
   </script>
 </body>
+
 </html>
